@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KIS Auto Trader</title>
+  <link rel="stylesheet" href="/ui/styles.css">
+  <link rel="stylesheet" href="/ui/chart-tools.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark">K</span><strong>KIS Auto Trader</strong></div>
+    <div class="market-summary" id="market-summary">실전투자 · 데이터 연결 확인 중</div>
+    <div class="top-status"><input id="control-key-input" type="password" autocomplete="off" placeholder="CONTROL_KEY" aria-label="CONTROL_KEY" style="width:116px;height:28px;border:1px solid #c6d0dd;border-radius:4px;padding:0 8px;font-size:11px"><span id="connection-badge" class="badge">연결 확인</span><time id="clock"></time></div>
+  </header>
+
+  <div class="workspace">
+    <aside class="sidebar">
+      <nav class="main-nav" aria-label="주요 화면">
+        <button class="nav-item active" data-view="market"><span>▥</span> 시세</button>
+        <button class="nav-item" data-view="conditions"><span>⌘</span> 조건 만들기</button>
+      </nav>
+      <section class="watch-section">
+        <div class="section-title"><span>관심 종목 <small id="symbol-count">0</small></span><span style="display:grid;gap:4px">
+          <button id="add-symbol" type="button" aria-label="종목 추가하기" style="border:1px solid #c6d0dd;background:#fff;color:#1769d2;border-radius:4px;padding:4px 7px;font-size:11px;font-weight:700">+ 종목 추가</button>
+          <button id="load-symbol-chart" type="button" aria-label="종목 차트 불러오기" style="border:1px solid #c6d0dd;background:#fff;color:#172235;border-radius:4px;padding:4px 7px;font-size:11px;font-weight:700">차트 불러오기</button>
+        </span></div>
+        <div id="watchlist" class="watchlist"></div>
+      </section>
+      <div class="sidebar-bottom">
+        <button id="emergency-button" class="danger-button">신규 주문 긴급 정지</button>
+        <small>접수된 주문은 HTS에서 직접 취소하세요.</small>
+      </div>
+    </aside>
+
+    <main class="content">
+      <section id="market-view" class="view active">
+        <div class="market-grid">
+          <section class="chart-panel">
+            <div class="chart-toolbar">
+              <div>
+                <div class="eyebrow" id="selected-code">종목 선택</div>
+                <div class="price-line"><strong id="selected-price">-</strong><span id="selected-change">실시간 체결 대기</span></div>
+              </div>
+              <div class="toolbar-controls">
+                <div class="segmented" aria-label="차트 주기">
+                  <button class="period active" data-period="30m">30분</button>
+                  <button class="period" data-period="daily">일봉</button>
+                </div>
+                <label><input id="toggle-ma20" type="checkbox" checked> 20이평</label>
+                <label><input id="toggle-ma120" type="checkbox" checked> 120이평</label>
+                <button id="zoom-in" class="chart-tool" type="button" aria-label="차트 확대">확대 +</button>
+                <button id="zoom-out" class="chart-tool" type="button" aria-label="차트 축소">축소 −</button>
+                <button id="draw-line" class="chart-tool" type="button" aria-pressed="false">추세선</button>
+                <button id="clear-lines" class="chart-tool" type="button">선 삭제</button>
+              </div>
+            </div>
+            <div id="chart-wrap" class="chart-wrap">
+              <svg id="price-chart" role="img" aria-label="선택 종목 캔들 차트"></svg>
+              <div id="chart-tooltip" class="chart-tooltip" hidden></div>
+            </div>
+            <div class="chart-legend"><span class="legend up">■ 상승</span><span class="legend down">■ 하락</span><span class="legend ma20">━ 20이평</span><span class="legend ma120">━ 120이평</span></div>
+          </section>
+
+          <aside class="signal-panel">
+            <div class="panel-heading"><strong>매매 상태</strong><span id="armed-badge" class="badge"></span></div>
+            <dl class="quote-details">
+              <div><dt>웹소켓</dt><dd id="ws-status">-</dd></div>
+              <div><dt>오늘 주문</dt><dd id="daily-orders">-</dd></div>
+              <div><dt>마지막 신호</dt><dd id="last-signal">-</dd></div>
+              <div><dt>오류</dt><dd id="last-error">없음</dd></div>
+            </dl>
+            <div class="panel-heading strategy-title"><strong>자동 전략</strong><span>DB 저장</span></div>
+            <div id="strategy-list" class="strategy-list"></div>
+          </aside>
+        </div>
+
+        <section class="orders-panel">
+          <div class="panel-heading"><strong>최근 주문</strong><span>최신 20건</span></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>시간</th><th>종목</th><th>구분</th><th>수량</th><th>가격</th><th>전략</th><th>상태</th></tr></thead>
+              <tbody id="orders-body"><tr><td colspan="7" class="empty">주문 내역이 없습니다.</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <section id="conditions-view" class="view">
+        <div class="view-header">
+          <div><div class="eyebrow">CUSTOM STRATEGY</div><h1>조건 만들기</h1><p>지표 조건을 AND로 묶어 사용자 매수 신호를 만듭니다.</p></div>
+          <button id="new-condition" class="secondary-button">새 조건</button>
+        </div>
+        <div class="condition-layout">
+          <aside class="saved-panel">
+            <div class="panel-heading"><strong>저장된 조건</strong><span id="condition-count">0</span></div>
+            <div id="condition-list" class="condition-list"></div>
+          </aside>
+          <form id="condition-form" class="builder-panel">
+            <input id="condition-id" type="hidden">
+            <div class="form-row main-fields">
+              <label>조건 이름<input id="condition-name" maxlength="60" placeholder="예: 30분봉 추세 돌파" required></label>
+              <label class="switch-label"><input id="condition-enabled" type="checkbox" checked><span>저장 즉시 사용</span></label>
+            </div>
+            <div class="builder-help">모든 조건식이 동시에 충족될 때 매수 후보가 됩니다.</div>
+            <div id="rule-list" class="rule-list"></div>
+            <button id="add-rule" type="button" class="secondary-button">+ 조건식 추가</button>
+            <div class="form-actions">
+              <button id="delete-condition" type="button" class="text-danger" hidden>삭제</button>
+              <button type="submit" class="primary-button">조건 저장</button>
+            </div>
+          </form>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+  <script type="module" src="/ui/app.js?v=20260717-3"></script>
+</body>
+</html>
