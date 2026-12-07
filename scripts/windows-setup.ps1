@@ -1,4 +1,4 @@
-param([switch]$RegisterStartup)
+﻿param([switch]$RegisterStartup)
 
 $ErrorActionPreference = "Stop"
 $ProjectRoot = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
@@ -97,6 +97,10 @@ Write-Host "Node 패키지와 FastAPI 환경을 설치합니다(자동매매 의
 & node.exe scripts/setup-backend.mjs
 & pnpm.cmd build
 
+Write-Host "바탕화면 '모아 자산.exe' 실행기를 만듭니다(이미 있으면 새로 교체)..."
+& powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $ProjectRoot "scripts\windows\build-launcher.ps1") -InstallDesktop -ReplaceDesktop
+if ($LASTEXITCODE -ne 0) { throw "실행기 생성에 실패했습니다. 위 오류를 확인해 주세요." }
+
 Write-Host "Tailscale 로그인을 확인합니다..."
 & $TailscaleExe status *> $null
 if ($LASTEXITCODE -ne 0) { & $TailscaleExe up }
@@ -110,7 +114,7 @@ if ($RegisterStartup) {
     Write-Host "Windows 로그인 시 자동 실행 작업을 등록했습니다."
 }
 
-Write-Host "설치가 끝났습니다. 지금 실행하려면 다음 명령을 사용하세요:"
+Write-Host "설치가 끝났습니다. 바탕화면의 '모아 자산.exe'를 더블클릭하거나 다음 명령을 사용하세요:"
 Write-Host "powershell -ExecutionPolicy Bypass -File .\scripts\windows-start.ps1" -ForegroundColor Green
 Write-Host "가족 접속 주소는 'tailscale funnel status'에서 확인할 수 있습니다."
 & $TailscaleExe funnel status

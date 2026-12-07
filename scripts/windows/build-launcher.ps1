@@ -1,4 +1,4 @@
-﻿param([switch]$InstallDesktop)
+﻿param([switch]$InstallDesktop, [switch]$ReplaceDesktop)
 $ErrorActionPreference = 'Stop'
 $ProjectRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..'))
 $BuildDirectory = Join-Path $ProjectRoot 'dist\launcher'
@@ -17,7 +17,9 @@ if ($InstallDesktop) {
     $DesktopDirectory = [Environment]::GetFolderPath('Desktop')
     if (-not $DesktopDirectory -or -not (Test-Path -LiteralPath $DesktopDirectory)) { throw '현재 사용자의 바탕화면을 찾지 못했습니다.' }
     $Target = Join-Path $DesktopDirectory '모아 자산.exe'
-    if (Test-Path -LiteralPath $Target) { throw '바탕화면에 같은 이름의 파일이 있습니다. 기존 파일을 확인해 주세요.' }
-    Copy-Item -LiteralPath $Executable -Destination $Target
+    if ((Test-Path -LiteralPath $Target) -and -not $ReplaceDesktop) { throw '바탕화면에 같은 이름의 파일이 있습니다. 새 실행기로 바꾸려면 -ReplaceDesktop을 함께 지정하세요.' }
+    # -ReplaceDesktop: 기존 '모아 자산.exe'를 새로 빌드한 실행기로 교체한다. 실행기 창이 열려 있으면 파일이 잠겨 실패한다.
+    try { Copy-Item -LiteralPath $Executable -Destination $Target -Force }
+    catch { throw "바탕화면 실행기를 바꾸지 못했습니다. '모아 자산' 창을 닫고 다시 실행해 주세요. ($($_.Exception.Message))" }
     Write-Output "바탕화면 설치 완료: $Target"
 }

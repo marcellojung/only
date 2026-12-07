@@ -57,6 +57,8 @@
 - 실행 로그: `data/launcher.stdout.log`, `data/launcher.stderr.log`.
 - 실행기는 명령 결과를 별도 임시 파일로 받고 최대 120초까지만 기다립니다. 서버 프로세스가 살아 있어도 완료 즉시 버튼이 다시 활성화됩니다.
 - 실행 파일에 프로젝트 위치가 포함되므로 폴더를 이동하면 실행기를 다시 빌드해야 합니다.
+- EXE는 git에 올라가지 않습니다(`/dist/` 제외). `scripts/windows-setup.ps1`을 실행하면 `build-launcher.ps1 -InstallDesktop -ReplaceDesktop`으로 바탕화면 실행기를 자동으로 만들거나 새로 교체합니다. 교체할 때는 실행기 창을 닫아 두세요.
+- 자동매매(`trader/`)도 같은 실행기로 함께 시작·종료됩니다(`trader/.env`가 있을 때).
 - EXE는 현재 PC의 프로젝트·Node·Python 환경을 사용하는 실행 도구입니다. 다른 PC에 EXE 하나만 복사하는 설치 프로그램은 아닙니다.
 - 기존 Tailscale 설정을 이용합니다. EXE 자체에서 공개 연결이나 로그인 시 자동 실행을 새로 설정하지 않습니다.
 
