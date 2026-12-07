@@ -6,6 +6,10 @@ $DataDirectory = Join-Path $ProjectRoot 'data'
 $InstanceFile = Join-Path $DataDirectory 'only-launcher.json'
 $StopFile = Join-Path $DataDirectory 'only-stop.json'
 $ServeScript = Join-Path $ProjectRoot 'scripts\serve.mjs'
+# trader/.env가 있으면 serve.mjs가 KIS 자동매매(8001)도 함께 띄운다.
+$TraderEnabled = (Test-Path -LiteralPath (Join-Path $ProjectRoot 'trader\.env')) -and ($env:ONLY_TRADER_ENABLED -ne 'false')
+$AppPorts = @(3000, 8000)
+if ($TraderEnabled) { $AppPorts += 8001 }
 Set-Location -LiteralPath $ProjectRoot
 if ($ResultFile) {
     $ResultFile = [IO.Path]::GetFullPath($ResultFile)
@@ -46,7 +50,7 @@ function Stop-App {
     for ($Attempt = 0; $Attempt -lt 60; $Attempt++) {
         Start-Sleep -Milliseconds 500
         if (-not (Get-OwnedInstance)) {
-            $RemainingListeners = Get-NetTCPConnection -State Listen -LocalPort 3000,8000 -ErrorAction SilentlyContinue
+            $RemainingListeners = Get-NetTCPConnection -State Listen -LocalPort $AppPorts -ErrorAction SilentlyContinue
             if (-not $RemainingListeners) { Write-Output '앱을 종료했습니다.'; return }
         }
     }
@@ -56,8 +60,8 @@ function Start-App {
     if (Test-AppReady) { Write-Output '앱이 이미 실행 중입니다.'; return }
     $Record = Get-OwnedInstance
     if (-not $Record) {
-        $Occupied = Get-NetTCPConnection -State Listen -LocalPort 3000,8000 -ErrorAction SilentlyContinue
-        if ($Occupied) { throw '3000 또는 8000번 포트를 사용 중입니다. 기존 앱 실행 창에서 종료 후 다시 시작해 주세요.' }
+        $Occupied = Get-NetTCPConnection -State Listen -LocalPort $AppPorts -ErrorAction SilentlyContinue
+        if ($Occupied) { throw "$($AppPorts -join '/')번 포트 중 사용 중인 것이 있습니다. 기존 앱(예전 KISAutoTrader.exe 포함)을 종료한 뒤 다시 시작해 주세요." }
         $Node = (Get-Command node.exe -ErrorAction Stop).Source
         if (-not (Test-Path -LiteralPath (Join-Path $ProjectRoot '.next\BUILD_ID'))) { throw '운영 빌드가 없습니다. 개발 작업에서 빌드를 완료해야 합니다.' }
         New-Item -ItemType Directory -Path $DataDirectory -Force | Out-Null

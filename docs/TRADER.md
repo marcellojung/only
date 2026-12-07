@@ -1,5 +1,7 @@
 # 한투 국내주식 30분봉 자동매매
 
+> 이 문서는 원래 kis-autotrader 저장소의 README입니다. 이제 코드는 `trader/`에 있고, 모아 실행기가 함께 띄웁니다. 단독 실행(`python trader/app.py`, `trader/build_windows.bat`)도 그대로 가능합니다.
+
 한국투자증권 Open API 실전투자 계좌용 최소 구성 프로그램입니다. FastAPI + SQLite로 실행되며, `H0STCNT0` 웹소켓 체결가를 30분 OHLCV로 집계하고 일봉·일목균형표를 함께 판정합니다.
 
 > 실제 돈이 주문되는 프로그램입니다. 먼저 `AUTO_TRADE_ENABLED=false` 상태로 시세 수신과 신호를 충분히 검증하세요. 이 코드는 투자 수익을 보장하지 않습니다.

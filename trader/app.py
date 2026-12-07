@@ -1237,9 +1237,13 @@ async def api_delete_condition(condition_id: int, x_control_key: str = Header(de
 
 
 def main() -> None:
-    url = "http://127.0.0.1:8001"
-    threading.Timer(1.2, lambda: webbrowser.open(url)).start()
-    uvicorn.run(app, host="127.0.0.1", port=8001, log_level=settings.log_level.lower())
+    # 모아(only) 실행기에서 함께 띄울 때는 TRADER_OPEN_BROWSER=false로 브라우저 자동 열기를 끈다.
+    # 실제 주문 API가 있으므로 바인딩 주소는 항상 127.0.0.1(로컬 전용)로 고정한다.
+    port = int(os.getenv("TRADER_PORT", "8001"))
+    url = f"http://127.0.0.1:{port}"
+    if env_bool("TRADER_OPEN_BROWSER", True):
+        threading.Timer(1.2, lambda: webbrowser.open(url)).start()
+    uvicorn.run(app, host="127.0.0.1", port=port, log_level=settings.log_level.lower())
 
 
 if __name__ == "__main__":

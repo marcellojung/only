@@ -46,6 +46,37 @@ const frontendPort = process.env.ONLY_FRONTEND_PORT || "3000";
 const backend = spawn(python, ["-m", "uvicorn", "backend.app.main:app", "--host", "127.0.0.1", "--port", backendPort], { cwd: root, stdio: "inherit", windowsHide: true });
 const frontend = spawn(process.execPath, [nextCli, "start", "--hostname", "127.0.0.1", "--port", frontendPort], { cwd: root, stdio: "inherit", windowsHide: true, env: { ...process.env, BACKEND_URL: `http://127.0.0.1:${backendPort}` } });
 
+// KIS 자동매매(trader/)는 독립 프로세스로 띄운다. 트레이더가 죽어도 모아 화면·API는 계속 동작하고,
+// 모아를 종료하면 트레이더도 함께 종료된다. trader/.env가 없거나 ONLY_TRADER_ENABLED=false이면 띄우지 않는다.
+const traderPort = process.env.ONLY_TRADER_PORT || "8001";
+const traderEnabled = process.env.ONLY_TRADER_ENABLED !== "false" && existsSync(path.join(root, "trader", ".env"));
+const traderMaxRestarts = 5;
+let trader = null;
+let traderRestarts = 0;
+let traderTimer = null;
+function startTrader() {
+  traderTimer = null;
+  if (stopping) return;
+  trader = spawn(python, [path.join(root, "trader", "app.py")], {
+    cwd: path.join(root, "trader"), stdio: "inherit", windowsHide: true,
+    env: { ...process.env, TRADER_PORT: traderPort, TRADER_OPEN_BROWSER: "false" },
+  });
+  const startedAt = Date.now();
+  trader.on("error", error => console.error(`[trader] ${error.message}`));
+  trader.on("exit", code => {
+    if (stopping) return;
+    if (Date.now() - startedAt > 10 * 60_000) traderRestarts = 0;
+    if (traderRestarts >= traderMaxRestarts) {
+      console.error(`[trader] ${traderMaxRestarts}회 재시작 후에도 종료되어 자동매매를 멈춥니다. 모아는 계속 실행됩니다.`);
+      return;
+    }
+    const delay = Math.min(60_000, 5_000 * 2 ** traderRestarts);
+    traderRestarts += 1;
+    console.error(`[trader] 종료(code ${code}). ${delay / 1000}초 뒤 재시작 (${traderRestarts}/${traderMaxRestarts})`);
+    traderTimer = setTimeout(startTrader, delay);
+  });
+}
+
 let stopping = false;
 function cleanup() {
   try { if (Number(readFileSync(pidFile, "utf8")) === process.pid) unlinkSync(pidFile); } catch {}
@@ -65,13 +96,16 @@ async function stop(code = 0) {
   if (stopping) return;
   stopping = true;
   clearInterval(control);
-  await Promise.all([stopChild(backend), stopChild(frontend)]);
+  if (traderTimer) clearTimeout(traderTimer);
+  await Promise.all([stopChild(backend), stopChild(frontend), ...(trader ? [stopChild(trader)] : [])]);
   cleanup(); process.exit(code);
 }
 
 const control = setInterval(() => {
   try { if (JSON.parse(readFileSync(stopFile, "utf8")).instance === instance) void stop(); } catch {}
 }, 500);
+if (traderEnabled) startTrader();
+else console.log("[trader] trader/.env가 없거나 ONLY_TRADER_ENABLED=false여서 자동매매를 띄우지 않습니다.");
 process.on("SIGINT", () => void stop());
 process.on("SIGTERM", () => void stop());
 process.on("exit", cleanup);

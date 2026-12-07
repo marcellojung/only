@@ -52,3 +52,12 @@ next-env.d.ts
 /.wrangler/
 /outputs/
 /work/
+
+# trader (KIS 자동매매) — 비밀값·DB·빌드 산출물
+/trader/.env
+/trader/*.db
+/trader/*.db-*
+/trader/*.log
+/trader/build/
+/trader/dist/
+/trader/*.spec

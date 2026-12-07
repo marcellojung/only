@@ -6,3 +6,7 @@ openpyxl==3.1.5
 httpx==0.28.1
 yfinance==0.2.65
 pytest==8.4.1
+# trader/ (KIS 자동매매) 실행용 — trader/requirements.txt와 버전 동일하게 유지
+python-dotenv==1.1.1
+websockets==15.0.1
+tzdata==2025.2

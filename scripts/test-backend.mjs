@@ -12,4 +12,6 @@ if (!existsSync(python)) {
 }
 
 const result = spawnSync(python, ["-m", "pytest", "backend/tests", "-q"], { cwd: root, stdio: "inherit" });
-process.exit(result.status ?? 1);
+if (result.status !== 0) process.exit(result.status ?? 1);
+const trader = spawnSync(python, ["-m", "pytest", "test_app.py", "-q"], { cwd: path.join(root, "trader"), stdio: "inherit" });
+process.exit(trader.status ?? 1);
