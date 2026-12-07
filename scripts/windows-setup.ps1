@@ -88,7 +88,11 @@ if ($GeneratedPasswords.Count -gt 0) {
     }
 }
 
-Write-Host "Node 패키지와 FastAPI 환경을 설치합니다..."
+if (-not (Test-Path "trader\.env")) {
+    Write-Host "trader\.env가 없어 KIS 자동매매는 함께 실행되지 않습니다. 쓰려면 기존 kis-autotrader의 .env와 autotrading.db를 trader 폴더로 옮기세요." -ForegroundColor Yellow
+}
+
+Write-Host "Node 패키지와 FastAPI 환경을 설치합니다(자동매매 의존성 포함)..."
 & pnpm.cmd install --frozen-lockfile
 & node.exe scripts/setup-backend.mjs
 & pnpm.cmd build
